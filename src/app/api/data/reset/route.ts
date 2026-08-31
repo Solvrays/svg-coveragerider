@@ -16,6 +16,7 @@ export async function POST() {
     benefitsPersistence.resetAllRecords();
     policyLoansPersistence.resetAllRecords();
     auditEntriesPersistence.resetAllRecords();
+
     
     return NextResponse.json({
       success: true,
