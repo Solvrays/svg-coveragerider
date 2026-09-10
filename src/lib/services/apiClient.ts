@@ -1,4 +1,17 @@
-import { Policy, PolicyHolder, Beneficiary, Benefit, PolicyLoan, CarrierProfile, Signatory } from '@/lib/types';
+import {
+  Policy,
+  PolicyHolder,
+  Beneficiary,
+  Benefit,
+  PolicyLoan,
+  CarrierProfile,
+  Signatory,
+  WritingAgent,
+  PolicyEvent,
+  PolicyEventDeliveryStatus,
+  PolicyLifecycleRequest,
+  PolicyLifecycleResult
+} from '@/lib/types';
 
 // Central fetch-based client for the app's own /api/* routes.
 // Every list/detail/edit page should go through here instead of importing
@@ -37,7 +50,8 @@ export async function fetchPolicy(id: string): Promise<Policy | null> {
   }
 }
 
-export async function createPolicy(payload: Omit<Policy, 'id'>): Promise<Policy> {
+// `policyNumber` may be omitted — the server generates it from the product line.
+export async function createPolicy(payload: Partial<Omit<Policy, 'id'>>): Promise<Policy> {
   const { data } = await request<{ data: Policy }>('/policies', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -235,4 +249,41 @@ export async function fetchPolicyLoanLetterData(policyId: string): Promise<Polic
 
 export async function fetchCarrierConfig(): Promise<{ carrier: CarrierProfile; signatory: Signatory }> {
   return request<{ carrier: CarrierProfile; signatory: Signatory }>('/carrier-config');
+}
+
+// ── Writing agents ──────────────────────────────────────────────────────────
+
+export async function fetchWritingAgents(): Promise<WritingAgent[]> {
+  const { data } = await request<{ data: WritingAgent[] }>('/writing-agents');
+  return data;
+}
+
+// ── Lifecycle + events ──────────────────────────────────────────────────────
+
+export async function applyPolicyLifecycleAction(
+  policyId: string,
+  payload: PolicyLifecycleRequest
+): Promise<PolicyLifecycleResult> {
+  return request<PolicyLifecycleResult>(`/policies/${encodeURIComponent(policyId)}/lifecycle`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function fetchPolicyEvents(policyId: string): Promise<PolicyEvent[]> {
+  const { data } = await request<{ data: PolicyEvent[] }>(`/policies/${encodeURIComponent(policyId)}/events`);
+  return data;
+}
+
+export async function fetchEvents(status?: PolicyEventDeliveryStatus | ''): Promise<PolicyEvent[]> {
+  const query = status ? `?status=${encodeURIComponent(status)}` : '';
+  const { data } = await request<{ data: PolicyEvent[] }>(`/events${query}`);
+  return data;
+}
+
+export async function redeliverEvent(eventId: string): Promise<PolicyEvent> {
+  const { data } = await request<{ data: PolicyEvent }>(`/events/${encodeURIComponent(eventId)}/redeliver`, {
+    method: 'POST',
+  });
+  return data;
 }

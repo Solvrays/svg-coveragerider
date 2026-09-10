@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
+import { reloadFromPersistence } from '@/lib/services/mockDataService';
 import { 
   policiesPersistence, 
   policyHoldersPersistence, 
   beneficiariesPersistence,
   benefitsPersistence,
   policyLoansPersistence,
-  auditEntriesPersistence
+  auditEntriesPersistence,
+  policyEventsPersistence
 } from '@/lib/services/persistence';
 
 export async function POST() {
@@ -16,8 +18,9 @@ export async function POST() {
     benefitsPersistence.resetAllRecords();
     policyLoansPersistence.resetAllRecords();
     auditEntriesPersistence.resetAllRecords();
+    policyEventsPersistence.resetAllRecords();
+    reloadFromPersistence();
 
-    
     return NextResponse.json({
       success: true,
       message: 'All records reset to original state. Refresh the page to see changes.',

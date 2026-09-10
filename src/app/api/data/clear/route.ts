@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
 import { clearAllData } from '@/lib/services/persistence';
+import { reloadFromPersistence } from '@/lib/services/mockDataService';
 
 export async function DELETE() {
   try {
     clearAllData();
+    reloadFromPersistence();
     
     return NextResponse.json({
       success: true,

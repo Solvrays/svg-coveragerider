@@ -11,7 +11,9 @@ import {
   SurrenderType,
   SurrenderRequestStatus,
   PaymentMethod,
-  PolicyLoan
+  PolicyLoan,
+  PolicyEvent,
+  PolicyEventDeliveryStatus
 } from '@/lib/types';
 import { 
   policies as initialPolicies, 
@@ -31,6 +33,8 @@ let beneficiaries = [...initialBeneficiaries];
 let benefits = [...initialBenefits];
 let auditEntries = [...(initialAuditEntries || [])];
 let policyLoans = [...(initialPolicyLoans || [])];
+// Lifecycle events have no seed data — they only exist once recorded.
+let policyEvents: PolicyEvent[] = [];
 let dataInitialized = false;
 
 // Function to reload data from persistence (called from server-side API routes)
@@ -67,10 +71,46 @@ const ensureDataLoaded = () => {
       benefits = loadFromFile<Benefit>('benefits.json', initialBenefits);
       auditEntries = loadFromFile<AuditEntry>('auditEntries.json', initialAuditEntries || []);
       policyLoans = loadFromFile<PolicyLoan>('policyLoans.json', initialPolicyLoans || []);
+      policyEvents = loadFromFile<PolicyEvent>('policyEvents.json', []);
       dataInitialized = true;
     } catch {
       // Ignore errors - use initial data
     }
+  }
+};
+
+// Write the in-memory event list to data/policyEvents.json using the same
+// { records: { [id]: { current } } } shape the loader above and the
+// PersistenceService read, so export/import/reset/clear all see it.
+const persistPolicyEvents = () => {
+  if (typeof window !== 'undefined') return;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const fs = require('fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const path = require('path');
+    const DATA_DIR = path.join(process.cwd(), 'data');
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const now = new Date().toISOString();
+    const records: Record<string, unknown> = {};
+    for (const event of policyEvents) {
+      records[event.id] = {
+        id: event.id,
+        original: event,
+        current: event,
+        lastModified: now,
+        modificationHistory: []
+      };
+    }
+    fs.writeFileSync(
+      path.join(DATA_DIR, 'policyEvents.json'),
+      JSON.stringify({ records, lastUpdated: now }, null, 2),
+      'utf-8'
+    );
+  } catch {
+    // Ignore write errors — in-memory copy is still authoritative for this process
   }
 };
 
@@ -365,6 +405,87 @@ export const resetMockData = () => {
   benefits = [...initialBenefits];
   policyLoans = [...(initialPolicyLoans || [])];
   auditEntries = [...initialAuditEntries || []];
+  policyEvents = [];
+};
+
+// Policy lifecycle event methods
+export const getPolicyEvents = () => {
+  ensureDataLoaded();
+  return [...policyEvents].sort(
+    (a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime()
+  );
+};
+
+export const getPolicyEvent = (id: string) => {
+  ensureDataLoaded();
+  return policyEvents.find(e => e.id === id);
+};
+
+export const getPolicyEventsByPolicyId = (policyId: string) => {
+  return getPolicyEvents().filter(e => e.policyId === policyId);
+};
+
+export const createPolicyEvent = (newEvent: Omit<PolicyEvent, 'id'>) => {
+  ensureDataLoaded();
+  const event: PolicyEvent = {
+    ...newEvent,
+    id: generateId('evt')
+  };
+  policyEvents.push(event);
+  persistPolicyEvents();
+  return event;
+};
+
+export const updatePolicyEventDelivery = (
+  id: string,
+  deliveryStatus: PolicyEventDeliveryStatus,
+  deliveredAt: string | null,
+  deliveryError?: string
+) => {
+  ensureDataLoaded();
+  const index = policyEvents.findIndex(e => e.id === id);
+  if (index === -1) return undefined;
+  const updated: PolicyEvent = {
+    ...policyEvents[index],
+    deliveryStatus,
+    deliveredAt,
+    deliveryError
+  };
+  policyEvents[index] = updated;
+  persistPolicyEvents();
+  return updated;
+};
+
+// Add an audit entry to a policy without treating it as a generic field update
+// (used by lifecycle actions so the note can describe the business event).
+export const appendPolicyAudit = (
+  policy: Policy,
+  changes: FieldChange[],
+  notes: string
+) => {
+  const auditEntry = createAuditEntry('update', 'policy', policy.id, changes, notes);
+  const policyWithAudit: Policy = {
+    ...policy,
+    auditTrail: [...(policy.auditTrail || []), auditEntry]
+  };
+  policies = policies.map(p => (p.id === policyWithAudit.id ? policyWithAudit : p));
+  auditEntries.push(auditEntry);
+  return policyWithAudit;
+};
+
+/**
+ * Next unused policy number for a product line: prefix (LFP-/PNP-/ANT-) plus
+ * 8 digits starting at 10001101, always above any existing number with that
+ * prefix so it never collides.
+ */
+export const generatePolicyNumber = (productLine: Policy['productLine'] | undefined, policyType: Policy['policyType']) => {
+  ensureDataLoaded();
+  const line = productLine ?? (policyType === 'Annuity' ? 'Annuity' : policyType === 'Preneed' ? 'Preneed' : 'Life');
+  const prefix = line === 'Annuity' ? 'ANT-' : line === 'Preneed' ? 'PNP-' : 'LFP-';
+  const existing = new Set(policies.map(p => p.policyNumber));
+  let n = 10001101;
+  while (existing.has(`${prefix}${n}`)) n += 1;
+  return `${prefix}${n}`;
 };
 
 // Benefit methods

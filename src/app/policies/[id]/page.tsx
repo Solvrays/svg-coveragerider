@@ -12,8 +12,10 @@ import {
   CurrencyDollarIcon
 } from '@heroicons/react/24/outline';
 import DashboardLayout from '@/components/layout/DashboardLayout';
-import { fetchPolicy, fetchPolicyHolders, fetchBeneficiaries, fetchPolicyLoans } from '@/lib/services/apiClient';
-import { Policy, PolicyHolder, Beneficiary, PolicyLoan } from '@/lib/types';
+import { fetchPolicy, fetchPolicyHolders, fetchBeneficiaries, fetchPolicyLoans, fetchPolicyEvents } from '@/lib/services/apiClient';
+import { Policy, PolicyHolder, Beneficiary, PolicyLoan, PolicyEvent, PolicyLifecycleResult } from '@/lib/types';
+import PolicyLifecyclePanel from '@/components/ui/PolicyLifecyclePanel';
+import PolicyEventsList from '@/components/ui/PolicyEventsList';
 
 export default function PolicyDetail() {
   const { id } = useParams();
@@ -23,6 +25,7 @@ export default function PolicyDetail() {
   const [policyHolders, setPolicyHolders] = useState<PolicyHolder[]>([]);
   const [policyBeneficiaries, setPolicyBeneficiaries] = useState<Beneficiary[]>([]);
   const [policyLoans, setPolicyLoans] = useState<PolicyLoan[]>([]);
+  const [policyEvents, setPolicyEvents] = useState<PolicyEvent[]>([]);
 
   useEffect(() => {
     if (!policyId) return;
@@ -33,14 +36,16 @@ export default function PolicyDetail() {
         setPolicy(policyData);
 
         if (policyData) {
-          const [holdersData, beneficiariesData, loansData] = await Promise.all([
+          const [holdersData, beneficiariesData, loansData, eventsData] = await Promise.all([
             fetchPolicyHolders(),
             fetchBeneficiaries(policyData.id),
             fetchPolicyLoans(policyData.id),
+            fetchPolicyEvents(policyData.id),
           ]);
           setPolicyHolders(holdersData);
           setPolicyBeneficiaries(beneficiariesData);
           setPolicyLoans(loansData);
+          setPolicyEvents(eventsData);
         }
       } catch (error) {
         console.error('Error loading policy:', error);
@@ -50,6 +55,15 @@ export default function PolicyDetail() {
 
     loadData();
   }, [policyId]);
+
+  const handleLifecycleApplied = (result: PolicyLifecycleResult) => {
+    setPolicy(result.policy);
+    setPolicyEvents(prev => [result.event, ...prev.filter(e => e.id !== result.event.id)]);
+  };
+
+  const handleEventUpdated = (updated: PolicyEvent) => {
+    setPolicyEvents(prev => prev.map(e => (e.id === updated.id ? updated : e)));
+  };
 
   if (policy === undefined) {
     return (
@@ -115,6 +129,8 @@ export default function PolicyDetail() {
     { name: 'Riders', href: '#riders', current: false },
     { name: 'Beneficiaries', href: '#beneficiaries', current: false },
     { name: 'Loans', href: '#loans', current: false },
+    { name: 'Lifecycle', href: '#lifecycle', current: false },
+    { name: 'Events', href: '#events', current: false },
     { name: 'Documents', href: '#documents', current: false },
     { name: 'History', href: '#history', current: false },
   ];
@@ -253,6 +269,66 @@ export default function PolicyDetail() {
                   {formatCurrency(policy.premiumAmount)} / {policy.premiumFrequency.toLowerCase().replace('semi-annual', 'semi-annually').replace('annual', 'annually')}
                 </dd>
               </div>
+              {policy.statusDate && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Status Date</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{formatDate(policy.statusDate)}</dd>
+                </div>
+              )}
+              {policy.paymentMonths !== undefined && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Payments Made</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{policy.paymentMonths}</dd>
+                </div>
+              )}
+              {(policy.writingAgentId || policy.writingAgentName) && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Writing Agent</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                    {policy.writingAgentId && <span className="font-mono mr-2">{policy.writingAgentId}</span>}
+                    {policy.writingAgentName}
+                  </dd>
+                </div>
+              )}
+              {(policy.productLine || policy.productCode) && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Product</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">
+                    {policy.productLine}{policy.productLine && policy.productCode ? ' · ' : ''}
+                    {policy.productCode && <span className="font-mono">{policy.productCode}</span>}
+                  </dd>
+                </div>
+              )}
+              {policy.carrier && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Carrier</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{policy.carrier}</dd>
+                </div>
+              )}
+              {policy.agentSplit !== undefined && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Agent Split</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{Math.round(policy.agentSplit * 100)}%</dd>
+                </div>
+              )}
+              {policy.state && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Issue State</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{policy.state}</dd>
+                </div>
+              )}
+              {policy.caseName && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Case Name</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{policy.caseName}</dd>
+                </div>
+              )}
+              {policy.funeralHomeName && (
+                <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt className="text-sm font-medium text-gray-500">Funeral Home</dt>
+                  <dd className="mt-1 text-sm text-gray-900 sm:mt-0 sm:col-span-2">{policy.funeralHomeName}</dd>
+                </div>
+              )}
               {policy.cashValue !== undefined && (
                 <div className="py-4 sm:py-5 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt className="text-sm font-medium text-gray-500">Cash Value</dt>
@@ -455,6 +531,29 @@ export default function PolicyDetail() {
                 <p className="text-sm text-gray-700">No loans have been requested against this policy.</p>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Lifecycle */}
+        <PolicyLifecyclePanel policy={policy} onApplied={handleLifecycleApplied} />
+
+        {/* Events */}
+        <div id="events" className="mt-6 bg-white shadow overflow-hidden sm:rounded-lg">
+          <div className="px-4 py-5 sm:px-6 flex justify-between">
+            <div>
+              <h3 className="text-lg leading-6 font-medium text-gray-900">Events</h3>
+              <p className="mt-1 max-w-2xl text-sm text-gray-700">Lifecycle events emitted to the compensation webhook, newest first.</p>
+            </div>
+            <Link href="/events" className="text-indigo-600 hover:text-indigo-900">
+              All Events
+            </Link>
+          </div>
+          <div className="border-t border-gray-200">
+            <PolicyEventsList
+              events={policyEvents}
+              onEventUpdated={handleEventUpdated}
+              emptyMessage="No lifecycle events recorded for this policy yet."
+            />
           </div>
         </div>
 

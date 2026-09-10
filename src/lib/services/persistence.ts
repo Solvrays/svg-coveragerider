@@ -29,6 +29,7 @@ const FILES = {
   benefits: path.join(DATA_DIR, 'benefits.json'),
   policyLoans: path.join(DATA_DIR, 'policyLoans.json'),
   auditEntries: path.join(DATA_DIR, 'auditEntries.json'),
+  policyEvents: path.join(DATA_DIR, 'policyEvents.json'),
 };
 
 // Types for persistence
@@ -56,6 +57,7 @@ export interface BulkExportData {
     policyHolders: PersistenceStore<unknown> | null;
     beneficiaries: PersistenceStore<unknown> | null;
     auditEntries: PersistenceStore<unknown> | null;
+    policyEvents?: PersistenceStore<unknown> | null;
   };
 }
 
@@ -320,6 +322,8 @@ export function exportAllData(): BulkExportData {
       policyHolders: readFileOrFallback(FILES.policyHolders, initialPolicyHolders as { id: string }[]),
       beneficiaries: readFileOrFallback(FILES.beneficiaries, initialBeneficiaries as { id: string }[]),
       auditEntries: readFileOrFallback(FILES.auditEntries, initialAuditEntries as { id: string }[]),
+      // Lifecycle events have no seed data; export whatever has been recorded.
+      policyEvents: readFileOrFallback(FILES.policyEvents, []),
     },
   };
 }
@@ -352,6 +356,11 @@ export function importAllData(data: BulkExportData): { success: boolean; importe
         fs.writeFileSync(FILES.auditEntries, JSON.stringify(data.data.auditEntries, null, 2), 'utf-8');
         imported.auditEntries = Object.keys(data.data.auditEntries.records || {}).length;
       }
+
+      if (data.data.policyEvents) {
+        fs.writeFileSync(FILES.policyEvents, JSON.stringify(data.data.policyEvents, null, 2), 'utf-8');
+        imported.policyEvents = Object.keys(data.data.policyEvents.records || {}).length;
+      }
     }
 
     return { success: true, imported };
@@ -381,3 +390,4 @@ export const beneficiariesPersistence = new PersistenceService<{ id: string }>('
 export const benefitsPersistence = new PersistenceService<{ id: string }>('benefits');
 export const policyLoansPersistence = new PersistenceService<{ id: string }>('policyLoans');
 export const auditEntriesPersistence = new PersistenceService<{ id: string }>('auditEntries');
+export const policyEventsPersistence = new PersistenceService<{ id: string }>('policyEvents');

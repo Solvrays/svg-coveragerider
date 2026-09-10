@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Persistence data (local edits)
 /data
+
+# keep the env template even though .env* is ignored
+!.env.example

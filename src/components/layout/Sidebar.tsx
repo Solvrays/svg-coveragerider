@@ -11,7 +11,8 @@ import {
   ShieldCheckIcon,
   ChartPieIcon,
   CogIcon,
-  CircleStackIcon
+  CircleStackIcon,
+  BoltIcon
 } from '@heroicons/react/24/outline';
 
 const navigation = [
@@ -20,6 +21,7 @@ const navigation = [
   { name: 'Policyholders', href: '/policyholders', icon: UserIcon },
   { name: 'Beneficiaries', href: '/beneficiaries', icon: UserGroupIcon },
   { name: 'Benefits', href: '/benefits', icon: ShieldCheckIcon },
+  { name: 'Events', href: '/events', icon: BoltIcon },
   { name: 'Reports', href: '/reports', icon: ChartPieIcon },
   { name: 'Data', href: '/data-management', icon: CircleStackIcon },
   { name: 'Settings', href: '/settings', icon: CogIcon },

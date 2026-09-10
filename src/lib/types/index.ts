@@ -426,3 +426,128 @@ export interface Signatory {
   department: string;
   signature?: string;
 }
+
+// ── Writing agents (producer hierarchy) ─────────────────────────────────────
+// Mirrors the agent hierarchy of the external compensation model. `agentId`
+// is the shared join key with `Policy.writingAgentId`.
+export type WritingAgentLevel = 'AGT' | 'SAG' | 'FM' | 'GA' | 'MGA' | 'IMO';
+
+export type WritingAgentStatus = 'Active' | 'Inactive';
+
+export interface WritingAgent {
+  agentId: string;
+  name: string;
+  agency: string;
+  level: WritingAgentLevel;
+  uplineAgentId: string | null;
+  state: string;
+  status: WritingAgentStatus;
+}
+
+// ── Policy lifecycle events (outbound webhook to compensation system) ───────
+// The event type names are the downstream consumer's enum — do not rename.
+export type PolicyEventType =
+  | 'POLICY_ISSUED'
+  | 'PREMIUM_COLLECTED'
+  | 'POLICY_LAPSED'
+  | 'NSF_RETURNED'
+  | 'POLICY_CANCELLED'
+  | 'FREE_LOOK_CANCELLED'
+  | 'POLICY_SURRENDERED'
+  | 'POLICY_REINSTATED'
+  | 'TRUST_REFUND'
+  | 'ANNUITIZATION_RECORDED';
+
+export type PolicyEventDeliveryStatus = 'pending' | 'delivered' | 'failed';
+
+/** Payment mode as the compensation model expresses it. */
+export type PaymentMode = 'Monthly' | 'Quarterly' | 'Semi-Annual' | 'Annual' | 'Single';
+
+/**
+ * Snapshot of the policy at the moment the event occurred. This is the
+ * `policy` object of the webhook body and is a contract with the consumer —
+ * keep the field names exactly.
+ */
+export interface PolicyEventPolicySnapshot {
+  policyNumber: string;
+  policyType: PolicyType;
+  status: PolicyStatus;
+  carrierLegalName: string | null;
+  productCode: string | null;
+  productLine: 'Life' | 'Preneed' | 'Annuity' | null;
+  writingAgentId: string | null;
+  writingAgentName: string | null;
+  agentSplit: number;
+  state: string | null;
+  issueDate: string;
+  effectiveDate: string;
+  statusDate: string;
+  modalPremium: number;
+  annualizedPremium: number;
+  premiumFrequency: PremiumFrequency;
+  contractAmount: number | null;
+  depositAmount: number | null;
+  faceAmount: number;
+  paymentMode: PaymentMode;
+  paymentMonths: number;
+  fundingSource: string | null;
+  isReplacement: boolean;
+  replacedPolicyNumber: string | null;
+  funeralHomeName: string | null;
+  caseName: string | null;
+  policyholderName: string | null;
+}
+
+export interface PolicyEventPayload {
+  policy: PolicyEventPolicySnapshot;
+  /** Amount associated with the action (premium collected, refund, etc.). */
+  amount?: number;
+  note?: string;
+}
+
+export interface PolicyEvent {
+  id: string;
+  policyNumber: string;
+  policyId: string;
+  eventType: PolicyEventType;
+  occurredAt: string;
+  payload: PolicyEventPayload;
+  deliveredAt?: string | null;
+  deliveryStatus: PolicyEventDeliveryStatus;
+  deliveryError?: string;
+}
+
+/** Exact JSON body POSTed to PAS_EVENT_WEBHOOK_URL. */
+export interface PolicyEventWebhookBody {
+  /** Routing hint for the receiving orchestrator (e.g. a PulseGene tag). */
+  tag?: string;
+  eventId: string;
+  eventType: PolicyEventType;
+  occurredAt: string;
+  source: 'coveragerider-pas';
+  policy: PolicyEventPolicySnapshot;
+}
+
+export type PolicyLifecycleAction =
+  | 'issue'
+  | 'premium'
+  | 'lapse'
+  | 'nsf'
+  | 'cancel'
+  | 'free-look'
+  | 'surrender'
+  | 'reinstate'
+  | 'trust-refund'
+  | 'annuitize';
+
+export interface PolicyLifecycleRequest {
+  action: PolicyLifecycleAction;
+  occurredAt?: string;
+  note?: string;
+  amount?: number;
+}
+
+export interface PolicyLifecycleResult {
+  policy: Policy;
+  event: PolicyEvent;
+}
