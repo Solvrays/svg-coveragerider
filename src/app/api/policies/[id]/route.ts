@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const body = await request.json() as Partial<Policy>;
 
-    const updated: Policy = { ...existing, ...body, id };
+    const updated: Policy = { ...existing, ...body, id: existing.id };
 
     const changes: FieldChange[] = (Object.keys(body) as (keyof Policy)[])
       .filter(key => key !== 'id' && key !== 'auditTrail')

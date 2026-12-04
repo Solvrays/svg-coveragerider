@@ -158,7 +158,7 @@ export const getPolicies = () => {
 
 export const getPolicy = (id: string) => {
   ensureDataLoaded();
-  return policies.find(p => p.id === id);
+  return policies.find(p => p.id === id || p.policyNumber === id);
 };
 
 export const updatePolicy = (updatedPolicy: Policy, changes: FieldChange[]) => {

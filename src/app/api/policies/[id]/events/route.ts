@@ -7,10 +7,11 @@ type RouteParams = { params: Promise<{ id: string }> };
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   try {
     const { id } = await params;
-    if (!getPolicy(id)) {
+    const policy = getPolicy(id);
+    if (!policy) {
       return NextResponse.json({ error: 'Policy not found' }, { status: 404 });
     }
-    const data = getPolicyEventsByPolicyId(id);
+    const data = getPolicyEventsByPolicyId(policy.id);
     return NextResponse.json({ data, total: data.length });
   } catch (error) {
     console.error('GET /api/policies/[id]/events failed:', error);

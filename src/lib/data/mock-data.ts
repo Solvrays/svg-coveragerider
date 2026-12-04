@@ -281,6 +281,57 @@ export const policyHolders: PolicyHolder[] = [
       }
     ]
   },
+  {
+    id: 'ph-006',
+    firstName: 'Robert',
+    lastName: 'Johnson',
+    dateOfBirth: '1975-09-22',
+    ssn: '010-11-1001',
+    email: 'robert.johnson@example.com',
+    phone: '(555) 345-6789',
+    address: {
+      street: '456 Oak Avenue, Suite 12',
+      city: 'Chicago',
+      state: 'IL',
+      zipCode: '60601',
+      country: 'USA'
+    },
+    policies: ['pol-006']
+  },
+  {
+    id: 'ph-007',
+    firstName: 'Sarah',
+    lastName: 'Williams',
+    dateOfBirth: '1988-12-05',
+    ssn: '918-33-1003',
+    email: 'sarah.williams@example.com',
+    phone: '(555) 567-8901',
+    address: {
+      street: '789 Pine Street',
+      city: 'New York',
+      state: 'NY',
+      zipCode: '10001',
+      country: 'USA'
+    },
+    policies: ['pol-007']
+  },
+  {
+    id: 'ph-008',
+    firstName: 'David',
+    lastName: 'Brown',
+    dateOfBirth: '1990-02-14',
+    ssn: '444-44-1005',
+    email: 'david.brown@example.com',
+    phone: '(555) 789-0123',
+    address: {
+      street: '321 Cedar Road, Apt 8C',
+      city: 'Los Angeles',
+      state: 'CA',
+      zipCode: '90001',
+      country: 'USA'
+    },
+    policies: ['pol-008']
+  },
   ...compDemoPolicyHolders,
 ];
 
@@ -545,6 +596,83 @@ export const policies: Policy[] = [
       }
     ]
   },
+  {
+    id: 'pol-006',
+    policyNumber: 'POL0098982',
+    policyType: 'Whole Life',
+    status: 'Active',
+    issueDate: '2024-06-01',
+    effectiveDate: '2024-06-01',
+    expiryDate: '2025-06-01',
+    premiumAmount: 1500.75,
+    premiumFrequency: 'Annual',
+    faceAmount: 250000.00,
+    cashValue: 12500.00,
+    state: 'IL',
+    policyholderIds: ['ph-006'],
+    beneficiaryIds: ['ben-011', 'ben-012'],
+    documents: [
+      {
+        id: 'doc-006',
+        name: 'POL0098982',
+        type: 'Policy',
+        uploadDate: '2024-06-01',
+        url: '/documents/policies/POL0098982',
+        size: 1024000
+      }
+    ]
+  },
+  {
+    id: 'pol-007',
+    policyNumber: 'POL008372',
+    policyType: 'Term Life',
+    status: 'Expired',
+    issueDate: '2023-03-15',
+    effectiveDate: '2023-03-15',
+    expiryDate: '2024-03-15',
+    premiumAmount: 950.00,
+    premiumFrequency: 'Annual',
+    faceAmount: 200000.00,
+    state: 'NY',
+    policyholderIds: ['ph-007'],
+    beneficiaryIds: ['ben-013'],
+    documents: [
+      {
+        id: 'doc-007',
+        name: 'Life Insurance Policy',
+        type: 'Policy',
+        uploadDate: '2023-03-15',
+        url: '/documents/policies/POL008372_policy.pdf',
+        size: 1250000
+      }
+    ]
+  },
+  {
+    id: 'pol-008',
+    policyNumber: 'POL008790',
+    policyType: 'Whole Life',
+    status: 'Pending',
+    issueDate: '2026-12-01',
+    effectiveDate: '2026-12-01',
+    expiryDate: '2027-12-01',
+    premiumAmount: 2100.25,
+    premiumFrequency: 'Annual',
+    faceAmount: 500000.00,
+    cashValue: 18000.00,
+    state: 'CA',
+    policyholderIds: ['ph-008'],
+    beneficiaryIds: ['ben-014', 'ben-015'],
+    documents: [
+      {
+        id: 'doc-008',
+        name: 'POL008790',
+        type: 'Policy',
+        uploadDate: '2026-12-01',
+        url: '/documents/policies/POL008790',
+        size: 1024000
+      }
+    ]
+  },
   ...compDemoPolicies,
 ];
 
@@ -656,6 +784,67 @@ export const beneficiaries: Beneficiary[] = [
     ssn: '345-67-8901',
     percentage: 0,
     policyId: 'pol-005'
+  },
+  {
+    id: 'ben-011',
+    firstName: 'Emily',
+    lastName: 'Johnson',
+    relationship: 'Spouse',
+    dateOfBirth: '1978-04-10',
+    ssn: '***-**-1002',
+    email: 'emily.johnson@example.com',
+    phone: '(555) 456-7890',
+    percentage: 60,
+    policyId: 'pol-006',
+    beneficiaryType: 'Primary'
+  },
+  {
+    id: 'ben-012',
+    firstName: 'Daniel',
+    lastName: 'Johnson',
+    relationship: 'Child',
+    dateOfBirth: '2005-11-18',
+    ssn: '***-**-0000',
+    percentage: 40,
+    policyId: 'pol-006',
+    beneficiaryType: 'Primary'
+  },
+  {
+    id: 'ben-013',
+    firstName: 'James',
+    lastName: 'Williams',
+    relationship: 'Spouse',
+    dateOfBirth: '1985-07-19',
+    ssn: '***-**-1004',
+    email: 'james.williams@example.com',
+    phone: '(555) 678-9012',
+    percentage: 100,
+    policyId: 'pol-007',
+    beneficiaryType: 'Primary'
+  },
+  {
+    id: 'ben-014',
+    firstName: 'Jessica',
+    lastName: 'Brown',
+    relationship: 'Spouse',
+    dateOfBirth: '1992-06-25',
+    ssn: '***-**-1006',
+    email: 'jessica.brown@example.com',
+    phone: '(555) 890-1234',
+    percentage: 70,
+    policyId: 'pol-008',
+    beneficiaryType: 'Primary'
+  },
+  {
+    id: 'ben-015',
+    firstName: 'Sophia',
+    lastName: 'Brown',
+    relationship: 'Child',
+    dateOfBirth: '2018-10-30',
+    ssn: '***-**-0000',
+    percentage: 30,
+    policyId: 'pol-008',
+    beneficiaryType: 'Primary'
   }
 ];
 
